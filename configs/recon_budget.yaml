@@ -1,0 +1,6 @@
+# Reduced sampling budget for a 4 GB GPU (~40 s per test image instead of ~2.2 min).
+# Deviation from the spec defaults (K=8, 50 steps): fewer samples per trial makes the uncertainty
+# estimates noisier and may lower image quality slightly. Metrics and protocol are unchanged.
+reconstruct:
+  K: 4
+  num_inference_steps: 25       # x strength 0.75 -> ~19 denoising steps per sample

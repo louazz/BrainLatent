@@ -1,0 +1,32 @@
+# Inference: K-sample reconstructions + uncertainty on the shared test images.
+_base_: [data.yaml]
+output_root: outputs
+run_name: recon
+reconstruct:
+  checkpoint: stage2/best.pt   # relative to output_root (or a stage3 checkpoint)
+  subjects: null               # null = all subjects the checkpoint has adapters for
+  test_mode: average           # average (3 repeats) | single (one item per trial)
+  modes: [real]                # any of: real, shuffled, noise (prior-only controls)
+  prior_only_replace: both     # both (c_hat and z0_hat) | semantic (c_hat only)
+  K: 8
+  strength: 0.75               # t*: fraction of the diffusion trajectory re-run from z0_hat
+  num_inference_steps: 50
+  guidance_scale: 7.5
+  noise_level: 0               # unCLIP image-embedding noise augmentation
+  batch_size: 4                # samples per generate() call
+  seed: 0
+  max_trials: null             # cap per mode (null = all)
+  save_sample_pngs: true
+  save_raw_samples: false      # float16 [K,3,H,W] in arrays.npz (~28 MB / trial at 768 px)
+  uncertainty_vmax: 0.05       # fixed colour scale for uncertainty.png (raw values in arrays.npz)
+  overwrite: false             # false = resume, skipping finished trials
+backend:
+  load_generator: false        # loaded lazily on first generate()
+debug_overrides:
+  reconstruct:
+    checkpoint: stage2/best.pt
+    K: 2
+    modes: [real, shuffled, noise]
+    num_inference_steps: 4
+    batch_size: 2
+    uncertainty_vmax: null

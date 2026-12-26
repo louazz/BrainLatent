@@ -1,0 +1,208 @@
+====================================================================================================
+BrainLatent results
+written 2026-12-22 11:14   output root: outputs/lean_subj01
+====================================================================================================
+
+SETTINGS
+  subjects: [1]   betas dtype: float16   stimuli: remote
+  model: tokens=64 dim=512 encoder depth=6 adapter rank=64
+
+  reconstruction: K=4 steps=25 strength=0.75 guidance=7.5 test_mode=average
+
+NOTES / DEVIATIONS FROM THE SPEC DEFAULTS
+  - PARTIAL: first 246 of 1000 shared1000 test images (real fMRI only); trial 247 (image 20442) was lost to an unclean shutdown.
+  - No prior-only controls (shuffled, noise) were run, so no faithfulness gap yet.
+  - Small model preset (configs/model_small.yaml), K=4 samples, 25 scheduler steps (configs/recon_budget.yaml), subject 1 only.
+  - Reconstruction checkpoint: stage2/last.pt (final epoch, best validation CLIP cosine 0.617); best.pt had been chosen by val/loss, which the learned temperature distorts.
+  - Test protocol: shared1000 images, 3-repeat averaged betas, MindEye2 metric conventions; images scored on the CLIP medoid.
+
+TRAINING
+Stage 1 (MAE pre-training)  (outputs/lean_subj01/stage1)
+  steps: 20350   wall time: 0.46 h   final train loss: 0.6733
+  best val (lowest val/loss) @ step 20350: loss=0.6714
+  last val @ step 20350: loss=0.6714
+
+Stage 2 (alignment to CLIP / VAE targets)  (outputs/lean_subj01/stage2)
+  steps: 40750   wall time: 1.93 h   final train loss: 0.9037
+  best val (lowest val/loss) @ step 4075: nce=1.963  c_mse=0.3845  z_mse=0.8003  temperature=0.0241  loss=3.147  retrieval_fwd=0.42  retrieval_bwd=0.51  c_cosine=0.4001
+  last val @ step 40750: nce=3.349  c_mse=0.2871  z_mse=0.803  temperature=0.01  loss=4.439  retrieval_fwd=0.4467  retrieval_bwd=0.5633  c_cosine=0.6165
+
+  reconstructed trials, mode real: 246
+
+====================================================================================================
+EVALUATION (eval_partial/report.md)
+====================================================================================================
+# BrainLatent evaluation report
+
+Reconstructions: `outputs/lean_subj01/recon` (image used: **medoid**).
+Metric conventions follow MindEye2 (see `brainlatent/eval/metrics.py`). Lower is better for `effnet_b1`, `swav` and `clip_err`; 2-way scores have chance 0.5.
+
+## Mode: real
+
+| subject | pixcorr | ssim | alexnet2 | alexnet5 | inception | clip_vitl14 | effnet_b1 | swav | retrieval_image | retrieval_brain | clip_2way_gen | clip_err | pixel_unc | semantic_unc |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.3206 | 0.3119 | 0.9135 | 0.948 | 0.9168 | 0.9272 | 0.7249 | 0.4061 | 0.4324 | 0.5369 | 0.9653 | 0.5134 | 0.01268 | 0.3206 |
+| mean | 0.3206 | 0.3119 | 0.9135 | 0.948 | 0.9168 | 0.9272 | 0.7249 | 0.4061 | 0.4324 | 0.5369 | 0.9653 | 0.5134 | 0.01268 | 0.3206 |
+
+
+## Uncertainty calibration (real mode, all subjects pooled)
+
+Spearman ρ(uncertainty, error) > 0 means uncertain trials are worse. ECE uses an isotonic, cross-fitted map from uncertainty to expected CLIP 2-way accuracy. AURC: area under error-vs-coverage (lower is better).
+
+| uncertainty | rho(1-SSIM) | rho(CLIP err) | ECE | AURC CLIP | AURC CLIP random | AURC CLIP oracle |
+|---|---|---|---|---|---|---|
+| pixel_unc | 0.683 | 0.2455 | 0.01986 | 0.4657 | 0.4878 | 0.3924 |
+| semantic_unc | -0.03766 | 0.4866 | 0.01011 | 0.438 | 0.4878 | 0.3924 |
+
+
+![reliability pixel_unc](figures/reliability_real_pixel_unc.png) ![coverage pixel_unc](figures/coverage_real_pixel_unc.png)
+
+![reliability semantic_unc](figures/reliability_real_semantic_unc.png) ![coverage semantic_unc](figures/coverage_real_semantic_unc.png)
+
+## Examples (least and most semantically uncertain)
+
+![examples](figures/examples_real.png)
+
+
+CALIBRATION (eval_partial/calibration.json)
+{
+  "pooled": {
+    "pixel_unc": {
+      "spearman": {
+        "one_minus_ssim": {
+          "rho": 0.6830021986082868,
+          "p": 3.824508554988626e-35
+        },
+        "clip_err": {
+          "rho": 0.24546912284782194,
+          "p": 0.00010019953380507533
+        }
+      },
+      "ece": 0.0198644210369495,
+      "aurc": {
+        "one_minus_ssim": {
+          "aurc": 0.5687320068581572,
+          "aurc_oracle": 0.5182670443804753,
+          "aurc_random": 0.6536862251891083
+        },
+        "clip_err": {
+          "aurc": 0.46569913614247677,
+          "aurc_oracle": 0.39241506306059876,
+          "aurc_random": 0.48776628201812267
+        }
+      }
+    },
+    "semantic_unc": {
+      "spearman": {
+        "one_minus_ssim": {
+          "rho": -0.03765847209823003,
+          "p": 0.5566327687509492
+        },
+        "clip_err": {
+          "rho": 0.48656198655887284,
+          "p": 5.023557455720221e-16
+        }
+      },
+      "ece": 0.010106931600442907,
+      "aurc": {
+        "one_minus_ssim": {
+          "aurc": 0.6666236472772317,
+          "aurc_oracle": 0.5182670443804753,
+          "aurc_random": 0.6536862251891083
+        },
+        "clip_err": {
+          "aurc": 0.43798464870666987,
+          "aurc_oracle": 0.39241506306059876,
+          "aurc_random": 0.48776628201812267
+        }
+      }
+    }
+  },
+  "subj01": {
+    "pixel_unc": {
+      "spearman": {
+        "one_minus_ssim": {
+          "rho": 0.6830021986082868,
+          "p": 3.824508554988626e-35
+        },
+        "clip_err": {
+          "rho": 0.24546912284782194,
+          "p": 0.00010019953380507533
+        }
+      },
+      "ece": 0.0198644210369495,
+      "aurc": {
+        "one_minus_ssim": {
+          "aurc": 0.5687320068581572,
+          "aurc_oracle": 0.5182670443804753,
+          "aurc_random": 0.6536862251891083
+        },
+        "clip_err": {
+          "aurc": 0.46569913614247677,
+          "aurc_oracle": 0.39241506306059876,
+          "aurc_random": 0.48776628201812267
+        }
+      }
+    },
+    "semantic_unc": {
+      "spearman": {
+        "one_minus_ssim": {
+          "rho": -0.03765847209823003,
+          "p": 0.5566327687509492
+        },
+        "clip_err": {
+          "rho": 0.48656198655887284,
+          "p": 5.023557455720221e-16
+        }
+      },
+      "ece": 0.010106931600442907,
+      "aurc": {
+        "one_minus_ssim": {
+          "aurc": 0.6666236472772317,
+          "aurc_oracle": 0.5182670443804753,
+          "aurc_random": 0.6536862251891083
+        },
+        "clip_err": {
+          "aurc": 0.43798464870666987,
+          "aurc_oracle": 0.39241506306059876,
+          "aurc_random": 0.48776628201812267
+        }
+      }
+    }
+  }
+}
+
+RAW RESULTS (eval_partial/results.csv)
+mode,subject,metric,value
+real,1,pixcorr,0.32060831785202026
+real,1,ssim,0.3119092366430438
+real,1,alexnet2,0.9135224821635971
+real,1,alexnet5,0.947950887672142
+real,1,inception,0.9168408826945412
+real,1,clip_vitl14,0.9271611083457773
+real,1,effnet_b1,0.724868893623352
+real,1,swav,0.4061436355113983
+real,1,retrieval_image,0.4324444444444443
+real,1,retrieval_brain,0.536888888888889
+real,1,clip_err,0.5134382247924805
+real,1,clip_2way_gen,0.9653061224489796
+real,1,pixel_unc,0.012684895787615239
+real,1,semantic_unc,0.3205550152172403
+real,1,n_trials,246
+real,mean,pixcorr,0.32060831785202026
+real,mean,ssim,0.3119092366430438
+real,mean,alexnet2,0.9135224821635971
+real,mean,alexnet5,0.947950887672142
+real,mean,inception,0.9168408826945412
+real,mean,clip_vitl14,0.9271611083457773
+real,mean,effnet_b1,0.724868893623352
+real,mean,swav,0.4061436355113983
+real,mean,retrieval_image,0.4324444444444443
+real,mean,retrieval_brain,0.536888888888889
+real,mean,clip_err,0.5134382247924805
+real,mean,clip_2way_gen,0.9653061224489796
+real,mean,pixel_unc,0.012684895787615239
+real,mean,semantic_unc,0.3205550152172403
+
+
+free disk at end: 11.2 GB

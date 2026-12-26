@@ -1,0 +1,37 @@
+# Stage 3: new-subject calibration (only the new adapter A_new is trained).
+# Stages 1-2 must have been trained with the same splits.holdout_subject, e.g.
+#   output_root=outputs/holdout07 splits.holdout_subject=7
+_base_: train_common.yaml
+run_name: stage3
+output_root: outputs/holdout07
+splits:
+  holdout_subject: 7
+stage3:
+  init_from: stage2/best.pt     # relative to output_root
+  minutes: [15, 30, 60, 120]    # must be a subset of splits.calibration.minutes
+  retrieval_candidates: 300
+  retrieval_draws: 30
+train:
+  epochs: 300
+  batch_size: 32
+  lr: 1.0e-3
+  warmup_steps: 100
+  monitor: val/loss
+  monitor_mode: min
+  resume: true
+loss:
+  semantic_nce: 1.0
+  semantic_mse: 1.0
+  lowlevel_mse: 1.0
+  lowlevel_l1: 0.0
+  prior: 0.0                    # the prior is frozen in Stage 3
+augment:
+  voxel_dropout: 0.1
+  gaussian_noise: 0.1
+mixco: {enabled: false}
+debug_overrides:
+  output_root: outputs/debug
+  stage3:
+    minutes: [2, 4, 8]
+    retrieval_candidates: 10
+    retrieval_draws: 5

@@ -1,0 +1,22 @@
+# Evaluation of reconstructions written by reconstruct.py.
+_base_: [data.yaml]
+output_root: outputs
+run_name: eval
+eval:
+  recon_dir: recon              # relative to output_root
+  modes: null                   # null = every mode found (real, shuffled, noise)
+  recon_image: medoid           # medoid | mean
+  image_size: 425               # PixCorr / SSIM resolution (MindEye2)
+  pixcorr_gray: false           # MindEye2 uses RGB PixCorr
+  feature_models: [alexnet2, alexnet5, inception, clip_vitl14, effnet_b1, swav]
+  retrieval: {n_candidates: 300, n_draws: 30}
+  uncertainty: [pixel_unc, semantic_unc]
+  calibration_bins: 10
+  batch_size: 32
+  device: auto
+  seed: 0
+debug_overrides:
+  eval:
+    feature_models: [mock]
+    retrieval: {n_candidates: 10, n_draws: 5}
+    calibration_bins: 4

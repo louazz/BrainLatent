@@ -1,0 +1,38 @@
+# Default architecture (targets a single 24-48 GB GPU). See model_small.yaml for <= 8 GB.
+model:
+  n_tokens: 256          # T
+  dim: 1024              # d
+  init_temperature: 0.07
+  adapter:
+    rank: 256            # N_s -> r -> T*d ; null = full rank (N_s*T*d params: ~4e9, impractical)
+    shared_up: false     # share the r -> T*d projection across subjects
+    dropout: 0.0
+  encoder:
+    depth: 12
+    heads: 16
+    mlp_ratio: 4.0
+    dropout: 0.0
+    drop_path: 0.1
+    grad_checkpointing: true
+  mae_decoder:           # Stage 1 only
+    dim: 512
+    depth: 4
+    heads: 16
+    mask_ratio: 0.75
+  semantic_head:
+    input: tokens        # tokens (attention pooling) | pooled (h)
+    hidden: 2048
+    n_blocks: 4
+    dropout: 0.1
+    heads: 8
+    diffusion_prior:
+      enabled: false
+      hidden: 2048
+      n_blocks: 4
+      timesteps: 100
+  lowlevel_head:
+    base_grid: 12        # 12 -> 24 -> 48 -> 96 (latent size must be base_grid * 2^k)
+    base_channels: 256
+    min_channels: 64
+    n_res: 1
+    dropout: 0.0

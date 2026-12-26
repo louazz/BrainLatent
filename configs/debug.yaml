@@ -1,0 +1,41 @@
+# Overlay applied by --debug (and by debug_data.yaml): tiny synthetic data, mock
+# generator, tiny model, a few steps on CPU. Stage configs may add `debug_overrides`.
+debug: true
+output_root: outputs/debug
+data:
+  root: outputs/debug_data
+  source: synthetic
+  in_memory: true
+  synthetic:
+    n_shared: 12
+    n_unique_per_subject: 40
+    n_sessions: 4
+    image_size: 32
+splits:
+  val_images_per_subject: 5
+  holdout_subject: 7
+  calibration:
+    minutes: [2, 4, 8]
+backend:
+  name: mock
+  resolution: 64
+  clip_dim: 32
+cache:
+  batch_size: 8
+model:
+  n_tokens: 16
+  dim: 64
+  adapter: {rank: 16}
+  encoder: {depth: 2, heads: 4, grad_checkpointing: false}
+  mae_decoder: {dim: 32, depth: 1, heads: 4}
+  semantic_head: {hidden: 64, n_blocks: 1, heads: 4}
+  lowlevel_head: {base_grid: 2, base_channels: 32, min_channels: 16}
+train:
+  epochs: 2
+  max_steps: 4
+  batch_size: 8
+  num_workers: 0
+  mixed_precision: "no"
+  log_every: 1
+  warmup_steps: 1
+  wandb: {enabled: false}

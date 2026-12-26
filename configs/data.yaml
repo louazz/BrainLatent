@@ -1,0 +1,46 @@
+# Shared data / split / backend settings. Other configs include this via `_base_`.
+seed: 0
+debug: false
+
+data:
+  root: data                      # all relative paths below are relative to this
+  source: mindeye2                # mindeye2 | official | synthetic
+  subjects: [1, 2, 5, 7]          # any of 1..8
+  raw:
+    mindeye2_dir: raw/mindeyev2   # local snapshot of hf.co/datasets/pscotti/mindeyev2
+    official_dir: raw/nsd         # NSD S3 layout (nsddata/, nsddata_betas/)
+  processed_dir: processed/nsd
+  zscore_per_session: true        # per voxel, per session (idempotent on MindEye2's renormed betas)
+  in_memory: true                 # load all betas into RAM (~1.8 GB / subject, float32)
+  expected_voxels: {}             # optional sanity check, e.g. {1: 15724}; counts are read from files
+  stimuli:
+    path: raw/nsd/nsd_stimuli.hdf5  # official 425 px brick; MindEye2's 224 px file also works (key: images)
+    key: imgBrick
+
+splits:
+  dir: splits
+  seed: 0
+  val_images_per_subject: 300
+  holdout_subject: null           # set to 7 for the Stage 3 new-subject experiment
+  calibration:
+    minutes: [15, 30, 60, 120]
+    unit: trials                  # trials | sessions
+    trials_per_minute: 12.5       # 750 trials per ~1 h session (MindEye2 convention)
+    minutes_per_session: 60
+    val_fraction: 0.1             # images inside the budget held out for Stage 3 model selection
+
+image:
+  resolution: 768
+
+backend:
+  name: stable_unclip_2_1         # stable_unclip_2_1 | mock
+  resolution: 768
+  model_id: sd2-community/stable-diffusion-2-1-unclip  # mirror; the stabilityai repo was removed from the Hub
+  dtype: float16
+  variant: fp16                   # fp16 safetensors (~3 GB download); null = fp32 files (~6 GB)
+
+cache:
+  dir: cache
+  subjects: null                  # null -> data.subjects
+  batch_size: 16
+  in_memory: true

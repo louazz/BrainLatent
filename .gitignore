@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+wandb/
+
+# dataset, checkpoints / reconstructions, logs (top-level folders only:
+# brainlatent/data/ is source code and must stay tracked)
+/data/
+/outputs/
+/logs/
+
+# manuscript
+/paper/
+brainlatent_implementation_prompt.md

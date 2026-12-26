@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brainlatent"
+version = "0.1.0"
+description = "fMRI-to-image decoding with a frozen latent diffusion model and K-sample uncertainty"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.1",
+  "torchvision",
+  "numpy",
+  "pyyaml",
+  "h5py",
+  "diffusers>=0.27",
+  "transformers>=4.38",
+  "accelerate>=0.27",
+  "scipy",
+  "scikit-image",
+  "matplotlib",
+  "pillow",
+]
+
+[project.optional-dependencies]
+eval = ["matplotlib", "pillow"]
+official = ["nibabel"]
+wandb = ["wandb"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+bl-prepare = "brainlatent.data.prepare:main"
+bl-cache-targets = "brainlatent.data.cache_targets:main"
+bl-train-stage1 = "brainlatent.train.stage1:main"
+bl-train-stage2 = "brainlatent.train.stage2:main"
+bl-train-stage3 = "brainlatent.train.stage3:main"
+bl-reconstruct = "brainlatent.inference.reconstruct:main"
+bl-evaluate = "brainlatent.eval.evaluate:main"
+bl-scaling = "brainlatent.eval.scaling:main"
+
+[tool.setuptools.packages.find]
+include = ["brainlatent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs network / real pretrained weights (deselect with -m 'not slow')"]
+addopts = "-m 'not slow'"

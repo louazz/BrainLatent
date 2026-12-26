@@ -1,0 +1,2 @@
+# Tiny synthetic dataset + mock backend: runs on CPU in seconds (tests / CI / --debug).
+_base_: [data.yaml, debug.yaml]

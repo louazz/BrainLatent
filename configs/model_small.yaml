@@ -1,0 +1,9 @@
+# Small preset for <= 8 GB GPUs (e.g. RTX 3050 4 GB). Pass with --extra configs/model_small.yaml
+model:
+  n_tokens: 64
+  dim: 512
+  adapter: {rank: 64}
+  encoder: {depth: 6, heads: 8, grad_checkpointing: true}
+  mae_decoder: {dim: 256, depth: 2, heads: 8}
+  semantic_head: {hidden: 1024, n_blocks: 2}
+  lowlevel_head: {base_grid: 12, base_channels: 128, min_channels: 32}

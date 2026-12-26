@@ -1,0 +1,9 @@
+# Stage 1: MAE pretraining on fMRI only.
+_base_: train_common.yaml
+run_name: stage1
+train:
+  epochs: 50
+  batch_size: 64
+  lr: 1.5e-4
+stage1:
+  extra_sources: []           # e.g. [bold5000, things_fmri] once their loaders exist

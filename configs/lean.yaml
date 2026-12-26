@@ -1,0 +1,19 @@
+# Low-disk mode. Use with --extra configs/lean.yaml on every command (scripts/prepare_lean.sh does).
+# Disk before outputs: ~8 GB for subject 1 only, ~12 GB for subjects 1,2,5,7 (incl. 3.8 GB model weights).
+data:
+  subjects: [1]                 # add subjects later: rerun scripts/prepare_lean.sh 1 2 5 7 (cache grows in place)
+  betas_dtype: float16          # halves processed betas on disk and in RAM
+  delete_raw: true              # delete each subject's raw MindEye2 betas (~1.9 GB) after conversion
+  stimuli:
+    source: remote              # stream training images from the NSD server; never store the 37 GB file
+    url: https://natural-scenes-dataset.s3.amazonaws.com/nsddata_stimuli/stimuli/nsd/nsd_stimuli.hdf5
+    workers: 16                 # parallel range requests
+    test_images_path: processed/nsd/test_images.h5   # the only images kept on disk (~0.5 GB)
+backend:
+  low_vram: true                # VAE slicing (768 px VAE encode at batch 16 does not fit 4 GB otherwise)
+cache:
+  batch_size: 4                 # target caching (prepare_lean.sh also puts CLIP on the GPU for this step)
+reconstruct:
+  save_sample_pngs: false       # keep mean / medoid / uncertainty PNGs only
+  png_size: 425                 # PNGs at NSD resolution; all metrics are computed at <= 425 px (MindEye2)
+  save_full_arrays: false       # arrays.npz keeps embeddings + 96x96 variance, not full-res mean/variance

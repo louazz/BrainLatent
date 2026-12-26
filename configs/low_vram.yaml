@@ -1,0 +1,6 @@
+# For <= 8 GB GPUs (e.g. RTX 3050 4 GB). Use with --extra configs/low_vram.yaml
+backend:
+  low_vram: true          # cache empty-prompt embeds and drop the text encoder; VAE slicing+tiling; CLIP on CPU
+  cpu_offload: false      # set true only if the UNet still does not fit (much slower)
+reconstruct:
+  batch_size: 1           # one sample per UNet call (x2 for classifier-free guidance)

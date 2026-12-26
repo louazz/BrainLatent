@@ -1,0 +1,35 @@
+# Stage 2: alignment to cached CLIP embeddings (c) and VAE latents (z0).
+_base_: train_common.yaml
+run_name: stage2
+stage2:
+  init_from: stage1/best.pt   # relative to output_root
+  require_init: true
+train:
+  epochs: 50
+  batch_size: 32
+  eval_batch_size: 128        # larger batch = harder val retrieval
+  lr: 3.0e-4                  # heads
+  encoder_lr_mult: 0.1        # encoder LR = lr * 0.1
+  adapter_lr_mult: 0.3
+  warmup_steps: 500
+  # Not val/loss: with a learned temperature the InfoNCE term is not comparable across epochs
+  # (the temperature collapses to its floor and val/loss rises while predictions keep improving).
+  monitor: val/c_cosine
+  monitor_mode: max
+loss:
+  semantic_nce: 1.0
+  semantic_mse: 1.0
+  lowlevel_mse: 1.0
+  lowlevel_l1: 0.0
+  prior: 1.0                  # only used if model.semantic_head.diffusion_prior.enabled
+augment:
+  voxel_dropout: 0.1
+  gaussian_noise: 0.1
+mixco:                        # BiMixCo (MindEye); off by default
+  enabled: false
+  alpha: 0.15
+  prob: 0.5
+  until_frac: 0.33
+debug_overrides:
+  train: {eval_batch_size: 16}
+  mixco: {enabled: true}
